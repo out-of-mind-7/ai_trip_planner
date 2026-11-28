@@ -3,6 +3,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel,Field,ConfigDict
 from uuid import UUID, uuid4
 
+
 from services.weather_service import get_coordinates
 
 from sqlalchemy import select
@@ -405,7 +406,6 @@ def get_activities(
 
     return activities
 
-
 @app.put(
     "/trips/{trip_id}",
     response_model=TripResponse,
@@ -431,15 +431,48 @@ def update_trip(
             detail="Trip not found",
         )
 
-    saved_trip.city = trip.city
-    saved_trip.travellers = trip.travellers
-    saved_trip.budget_of_a_person = trip.budget_of_a_person
-    saved_trip.days = trip.days
-    saved_trip.start_date = trip.start_date
-    saved_trip.end_date = trip.end_date
-    saved_trip.preferences = trip.preferences
-    saved_trip.origin = trip.origin
-    saved_trip.transport_preference = trip.transport_preference
+    fields = [
+        "city",
+        "origin",
+        "travellers",
+        "budget_of_a_person",
+        "days",
+        "start_date",
+        "end_date",
+        "preferences",
+        "transport_preference",
+    ]
+
+    trip_changed = any(
+        getattr(saved_trip, field) != getattr(trip, field)
+        for field in fields
+    )
+
+    if trip_changed:
+
+        # Find existing itinerary days
+        day_ids = [
+            day.id
+            for day in session.query(ItineraryDay)
+            .filter(ItineraryDay.trip_id == trip_id)
+            .all()
+        ]
+
+        if day_ids:
+
+            # Delete existing activities
+            session.query(Activity).filter(
+                Activity.itinerary_day_id.in_(day_ids)
+            ).delete(synchronize_session=False)
+
+            # Delete existing itinerary days
+            session.query(ItineraryDay).filter(
+                ItineraryDay.trip_id == trip_id
+            ).delete(synchronize_session=False)
+
+        # Update trip fields
+        for field in fields:
+            setattr(saved_trip, field, getattr(trip, field))
 
     session.commit()
     session.refresh(saved_trip)

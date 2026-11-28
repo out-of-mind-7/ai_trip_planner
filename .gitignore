@@ -1,20 +1,16 @@
-.env
-myvenv/
-__pycache__/
 
-
-# Environment variables
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
 
-# Virtual environments
+# Python virtual environments
 myvenv/
-dependency-check/
 venv/
 .venv/
+dependency-check/
 
-# Python cache
+# Python cache and tests
 __pycache__/
 *.pyc
 .pytest_cache/
@@ -22,14 +18,15 @@ __pycache__/
 # IDE
 .vscode/
 
-# Manual testing scripts
-check_*.py
-
 # Logs
 *.log
 
-
-# Local development scripts
+# Manual testing scripts
+check_*.py
 cleanup.py
 read_trips.py
 test_geoapify_connection.py
+
+# React and Node
+node_modules/
+frontend/dist/
